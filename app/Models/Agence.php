@@ -7,9 +7,33 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Agence extends Model
 {
-    protected $fillable = ['nom', 'telephone', 'adresse', 'type', 'abonne_jusqu_au', 'statut', 'suspendu_le'];
+    public const FORMULES = [
+        'essai' => [
+            'nom' => 'Essai',
+            'prix' => 0,
+            'max_biens' => 5,
+            'max_utilisateurs' => 2,
+            'description' => 'Pour découvrir ImmoSuite avec jusqu’à 5 biens et 2 utilisateurs.',
+        ],
+        'standard' => [
+            'nom' => 'Standard',
+            'prix' => 15000,
+            'max_biens' => 30,
+            'max_utilisateurs' => 5,
+            'description' => 'Idéal pour les agences en croissance (30 biens, 5 utilisateurs).',
+        ],
+        'pro' => [
+            'nom' => 'Pro',
+            'prix' => 35000,
+            'max_biens' => null,
+            'max_utilisateurs' => null,
+            'description' => 'Biens et utilisateurs illimités pour les agences structurées.',
+        ],
+    ];
 
-    protected $attributes = ['statut' => 'actif'];
+    protected $fillable = ['nom', 'telephone', 'adresse', 'type', 'formule', 'abonne_jusqu_au', 'statut', 'suspendu_le'];
+
+    protected $attributes = ['statut' => 'actif', 'formule' => 'essai'];
 
     protected function casts(): array
     {
@@ -89,5 +113,34 @@ class Agence extends Model
         $expiry = $this->abonne_jusqu_au->copy()->startOfDay();
 
         return (int) round(($expiry->getTimestamp() - today()->getTimestamp()) / 86400);
+    }
+
+    public function formuleInfo(): array
+    {
+        return self::FORMULES[$this->formule] ?? self::FORMULES['essai'];
+    }
+
+    public function nombreBiens(): int
+    {
+        return Bien::whereHas('proprietaire', fn ($q) => $q->where('agence_id', $this->id))->count();
+    }
+
+    public function nombreUtilisateurs(): int
+    {
+        return $this->users()->count();
+    }
+
+    public function peutAjouterBien(): bool
+    {
+        $max = $this->formuleInfo()['max_biens'];
+
+        return $max === null || $this->nombreBiens() < $max;
+    }
+
+    public function peutAjouterUtilisateur(): bool
+    {
+        $max = $this->formuleInfo()['max_utilisateurs'];
+
+        return $max === null || $this->nombreUtilisateurs() < $max;
     }
 }

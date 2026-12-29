@@ -14,6 +14,16 @@
     </form>
 </div>
 
+@if(session('status'))
+    <div class="alert alert-success">{{ session('status') }}</div>
+@endif
+
+@if($errors->any())
+    <div class="alert alert-error">
+        @foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach
+    </div>
+@endif
+
 <div class="kpi-grid">
     <article class="kpi-card">
         <div class="kpi-top">
@@ -127,7 +137,21 @@
                             <td><span class="pill {{ $pill }}">{{ $etat }}</span></td>
                             <td>
                                 @if(($courant['solde'] ?? 0) > 0 || $ligne['arrieres'] > 0)
-                                    <a class="btn btn-primary btn-sm" href="/paiements/creer?bail_id={{ $bail->id }}&mois={{ $moisEncaissement }}&montant={{ $montantSuggere }}">Encaisser</a>
+                                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                                        <a class="btn btn-primary btn-sm" href="/paiements/creer?bail_id={{ $bail->id }}&mois={{ $moisEncaissement }}&montant={{ $montantSuggere }}">Encaisser</a>
+                                        <form method="POST" action="{{ route('impayes.rappeler', $bail->id) }}">
+                                            @csrf
+                                            <input type="hidden" name="mois" value="{{ $mois }}">
+                                            <input type="hidden" name="canal" value="whatsapp">
+                                            <button class="btn btn-light btn-sm" type="submit">WhatsApp</button>
+                                        </form>
+                                        <form method="POST" action="{{ route('impayes.rappeler', $bail->id) }}">
+                                            @csrf
+                                            <input type="hidden" name="mois" value="{{ $mois }}">
+                                            <input type="hidden" name="canal" value="sms">
+                                            <button class="btn btn-light btn-sm" type="submit">SMS</button>
+                                        </form>
+                                    </div>
                                 @else
                                     <span class="cell-sub">À jour</span>
                                 @endif

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Bail;
 use App\Models\Bien;
+use App\Models\JournalActivite;
 use App\Models\Locataire;
 use App\Models\Paiement;
 use App\Models\Proprietaire;
@@ -103,7 +104,16 @@ class DashboardController extends Controller
     public function storeBien(Request $request): RedirectResponse
     {
         $user = $request->user();
+        abort_unless($user->aDroit('gerer_biens'), 403);
         $agence = $user->agence;
+
+        if (! $agence->peutAjouterBien()) {
+            $max = $agence->formuleInfo()['max_biens'];
+
+            return back()
+                ->withErrors(['limite' => "Limite atteinte : votre formule {$agence->formuleInfo()['nom']} est limitée à {$max} biens. Passez à une formule supérieure."])
+                ->withInput();
+        }
         $data = $request->validate([
             'libelle' => ['required', 'string', 'max:150'],
             'quartier' => ['required', 'string', 'max:150'],
@@ -120,12 +130,22 @@ class DashboardController extends Controller
             $ownerId = $owner->id;
         }
 
-        Bien::create([
+        $bien = Bien::create([
             'proprietaire_id' => $ownerId,
             'libelle' => $data['libelle'],
             'quartier' => $data['quartier'],
             'loyer' => $data['loyer'],
         ]);
+
+        JournalActivite::enregistrer(
+            $agence->id,
+            $user->id,
+            'bien.cree',
+            'Bien',
+            $bien->id,
+            "Création du bien {$bien->libelle} ({$bien->quartier})",
+            ['loyer' => $bien->loyer]
+        );
 
         return redirect()->route('module', ['module' => 'biens'])
             ->with('status', 'Le bien a été ajouté.');

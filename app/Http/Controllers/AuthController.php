@@ -16,6 +16,16 @@ class AuthController extends Controller
         }
 
         $user = $request->user();
+        if (! $user->actif) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()
+                ->withErrors(['email' => 'Ce compte utilisateur a été désactivé par le gérant.'])
+                ->onlyInput('email');
+        }
+
         if ($user->role !== 'super_admin' && ! $user->agence?->estActive()) {
             Auth::logout();
             $request->session()->invalidate();
@@ -27,6 +37,10 @@ class AuthController extends Controller
         }
 
         $request->session()->regenerate();
+
+        if ($user->estLectureSeule()) {
+            return redirect()->route('espace.index');
+        }
 
         return redirect()->intended('/accueil');
     }

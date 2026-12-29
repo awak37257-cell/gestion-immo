@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Bail;
+use App\Models\JournalActivite;
 use App\Models\Locataire;
 use App\Models\Paiement;
 use App\Models\Proprietaire;
@@ -52,7 +53,15 @@ class GestionLocativeController extends Controller
 
     private function autoriser(Portefeuille $p, string $module, ?int $id): void
     {
-        abort_unless($p->user->role === 'gerant' || ($module === 'paiements' && $id === null), 403);
+        $user = $p->user;
+        $autorise = match (true) {
+            $user->role === 'gerant' => true,
+            $module === 'paiements' && $id === null => $user->aDroit('encaisser_loyers'),
+            $module === 'locataires' => $user->aDroit('gerer_locataires'),
+            $module === 'contrats' => $user->aDroit('gerer_contrats'),
+            default => false,
+        };
+        abort_unless($autorise, 403);
         abort_if($p->ownerId && $module === 'proprietaires', 403);
     }
 
@@ -96,7 +105,17 @@ class GestionLocativeController extends Controller
         } elseif ($locataire && $p->ownerId) {
             abort_if($record->baux()->whereHas('bien', fn ($q) => $q->where('proprietaire_id', '!=', $p->ownerId))->exists(), 403);
         }
+        $estNouveau = ! $record->exists;
         $record->fill($data)->save();
+        $type = $locataire ? 'locataire' : 'proprietaire';
+        JournalActivite::enregistrer(
+            $p->user->agence_id,
+            $p->user->id,
+            $type.'.'.($estNouveau ? 'cree' : 'modifie'),
+            $locataire ? 'Locataire' : 'Proprietaire',
+            $record->id,
+            ($estNouveau ? 'Création' : 'Modification')." {$type} : {$record->nom}"
+        );
     }
 
     private function contrat(Request $request, Portefeuille $p, EcheancierLoyer $calcul, Bail $bail): void
@@ -134,7 +153,16 @@ class GestionLocativeController extends Controller
                 }
             }
         }
+        $estNouveau = ! $bail->exists;
         $bail->save();
+        JournalActivite::enregistrer(
+            $p->user->agence_id,
+            $p->user->id,
+            'contrat.'.($estNouveau ? 'cree' : 'modifie'),
+            'Bail',
+            $bail->id,
+            ($estNouveau ? 'Création' : 'Modification')." contrat #{$bail->id} (loyer {$bail->loyer} FCFA)"
+        );
     }
 
     private function encaisser(Request $request, Portefeuille $p, EcheancierLoyer $calcul, Paiement $paiement): void
@@ -165,8 +193,18 @@ class GestionLocativeController extends Controller
         } else {
             $paiement->revision++;
         }
+        $estNouveau = ! $paiement->exists;
         $data['mois'] = $mois.'-01';
         $paiement->fill($data)->save();
+        JournalActivite::enregistrer(
+            $p->user->agence_id,
+            $p->user->id,
+            'paiement.'.($estNouveau ? 'encaisse' : 'modifie'),
+            'Paiement',
+            $paiement->id,
+            ($estNouveau ? 'Encaissement' : 'Modification encaissement')." de {$paiement->montant} FCFA ({$paiement->mode}) pour le bail #{$paiement->bail_id}",
+            ['montant' => $paiement->montant, 'mode' => $paiement->mode, 'mois' => $mois]
+        );
     }
 
     public function destroy(Portefeuille $p, string $module, int $id): RedirectResponse
@@ -186,7 +224,18 @@ class GestionLocativeController extends Controller
             if ($module === 'paiements') {
                 $p->baux()->lockForUpdate()->findOrFail($record->bail_id);
             }
+            $donnees = $module === 'paiements' ? ['montant' => $record->montant, 'bail_id' => $record->bail_id] : [];
+            $cibleId = $record->id;
             $record->delete();
+            JournalActivite::enregistrer(
+                $p->user->agence_id,
+                $p->user->id,
+                "{$module}.supprime",
+                ucfirst($module),
+                $cibleId,
+                "Suppression dans {$module} (#{$cibleId})".($module === 'paiements' ? " — {$donnees['montant']} FCFA" : ''),
+                $donnees
+            );
         }, 3);
 
         return redirect('/'.$module)->with('status', 'Suppression effectuée.');

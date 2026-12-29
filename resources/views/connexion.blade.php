@@ -22,6 +22,10 @@
                 <h1>Heureux de vous revoir</h1>
                 <p>Connectez-vous à votre espace de gestion.</p>
 
+                @if(session('status'))
+                    <div class="alert alert-success">{{ session('status') }}</div>
+                @endif
+
                 @if($errors->any())
                     <div class="alert alert-error">
                         @foreach($errors->all() as $error)
@@ -39,7 +43,7 @@
                     <div class="field">
                         <label class="auth-row" for="password">
                             <span>Mot de passe</span>
-                            <a href="#">Mot de passe oublié ?</a>
+                            <a href="{{ route('password.request') }}">Mot de passe oublié ?</a>
                         </label>
                         <input id="password" type="password" name="password" required placeholder="Votre mot de passe">
                     </div>

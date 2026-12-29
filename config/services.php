@@ -35,4 +35,17 @@ return [
         ],
     ],
 
+    'paiement' => [
+        'driver' => env('PAIEMENT_AGGREGATOR_DRIVER', 'sandbox'),
+        'api_url' => env('PAIEMENT_AGGREGATOR_URL'),
+        'api_key' => env('PAIEMENT_AGGREGATOR_KEY'),
+        'webhook_secret' => env('PAIEMENT_WEBHOOK_SECRET', 'immosuite-webhook-secret'),
+    ],
+
+    'notifications' => [
+        'driver' => env('NOTIFICATIONS_DRIVER', 'log'),
+        'webhook_url' => env('NOTIFICATIONS_WEBHOOK_URL'),
+        'api_key' => env('NOTIFICATIONS_API_KEY'),
+    ],
+
 ];

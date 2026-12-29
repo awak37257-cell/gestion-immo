@@ -17,9 +17,13 @@ class PaiementAbonnement extends Model
 
     protected $fillable = [
         'agence_id',
+        'formule',
         'montant',
         'duree_mois',
         'mode',
+        'reference',
+        'statut',
+        'provider',
         'paye_le',
         'periode_debut',
         'periode_fin',
