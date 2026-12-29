@@ -16,10 +16,7 @@
         $onRequests = request()->is('admin/demandes*');
         $onPayments = request()->is('admin/paiements*');
         $onCreate = request()->is('admin/comptes/*');
-        $pending = $pendingRequests ?? \App\Models\AccountRequest::where('status', 'pending')->count();
-        $lateNav = \App\Models\Agence::where('statut', '!=', 'suspendu')
-            ->where(fn ($query) => $query->whereNull('abonne_jusqu_au')->orWhereDate('abonne_jusqu_au', '<', today()))
-            ->count();
+        $pending = $pendingRequests;
     @endphp
 
     <aside class="app-sidebar" id="app-sidebar">

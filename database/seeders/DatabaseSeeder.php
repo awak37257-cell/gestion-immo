@@ -15,13 +15,20 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Aucun mot de passe par défaut : le dépôt est public.
+        // Sans ces variables, utiliser : php artisan superadmin:creer
+        $email = env('SAAS_ADMIN_EMAIL');
+        $motDePasse = env('SAAS_ADMIN_PASSWORD');
+
+        if (! $email || ! $motDePasse) {
+            $this->command?->warn('Super-admin non créé. Lancez : php artisan superadmin:creer');
+
+            return;
+        }
+
         User::firstOrCreate(
-            ['email' => env('SAAS_ADMIN_EMAIL', 'admin@immosuite.test')],
-            [
-                'name' => 'Super administrateur',
-                'password' => env('SAAS_ADMIN_PASSWORD', 'Password123!'),
-                'role' => 'super_admin',
-            ]
+            ['email' => $email],
+            ['name' => 'Super administrateur', 'password' => $motDePasse, 'role' => 'super_admin']
         );
     }
 }

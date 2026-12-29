@@ -13,6 +13,8 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\View\View;
 
 class AdminOrganisationController extends Controller
@@ -173,6 +175,62 @@ class AdminOrganisationController extends Controller
 
         return redirect()->route('admin.organisations.index')
             ->with('status', "L'organisation {$nom} et toutes ses données ont été supprimées.");
+    }
+
+    public function update(Request $request, Agence $agence): RedirectResponse
+    {
+        $this->authorizeSuperAdmin($request);
+
+        $agence->update($request->validate([
+            'nom' => ['required', 'string', 'max:150'],
+            'telephone' => ['required', 'string', 'max:30'],
+            'adresse' => ['nullable', 'string', 'max:255'],
+        ]));
+
+        return redirect()->route('admin.organisations.show', $agence)->with('status', 'Informations mises à jour.');
+    }
+
+    public function resetPassword(Request $request, Agence $agence): RedirectResponse
+    {
+        $this->authorizeSuperAdmin($request);
+
+        $gerant = $agence->users()->where('role', 'gerant')->oldest('id')->first();
+
+        if (! $gerant) {
+            return back()->with('error', "Cette organisation n'a aucun compte gérant.");
+        }
+
+        $motDePasse = Str::password(12);
+        $gerant->update(['password' => $motDePasse]);
+
+        return redirect()->route('admin.organisations.show', $agence)
+            ->with('status', "Nouveau mot de passe pour {$gerant->email} (affiché une seule fois) : {$motDePasse}");
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $this->authorizeSuperAdmin($request);
+
+        $agences = Agence::withCount(['users', 'proprietaires', 'locataires'])->orderBy('nom')->get();
+
+        return response()->streamDownload(function () use ($agences) {
+            $sortie = fopen('php://output', 'w');
+            fwrite($sortie, "\xEF\xBB\xBF"); // accents lisibles dans Excel
+            fputcsv($sortie, ['Nom', 'Type', 'Téléphone', 'Adresse', 'Fin abonnement', 'Statut', 'Utilisateurs', 'Propriétaires', 'Locataires'], ';', '"', '');
+
+            foreach ($agences as $agence) {
+                // Empêche qu'une saisie soit interprétée comme formule par le tableur.
+                $sur = fn (?string $v) => preg_match('/^[=@\t\r]|^[+-](?![\d ]*$)/', (string) $v) ? "'".$v : $v;
+
+                fputcsv($sortie, [
+                    $sur($agence->nom), $agence->type, $sur($agence->telephone), $sur($agence->adresse),
+                    $agence->abonne_jusqu_au?->format('d/m/Y'), $agence->etatLibelle(),
+                    $agence->users_count, $agence->proprietaires_count, $agence->locataires_count,
+                ], ';', '"', '');
+            }
+
+            fclose($sortie);
+        }, 'organisations_'.now()->format('Y_m_d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     private function authorizeSuperAdmin(Request $request): void
