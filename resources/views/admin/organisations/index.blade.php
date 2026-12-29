@@ -24,6 +24,7 @@
         <p>Suivez les abonnements, relancez les comptes expirés et gérez chaque espace client.</p>
     </div>
     <div class="page-actions">
+        <a class="btn btn-light" href="{{ route('admin.organisations.export') }}">Exporter CSV</a>
         <a class="btn btn-primary" href="/admin/comptes/creer">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
             Créer un compte

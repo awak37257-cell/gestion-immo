@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\AccesOrganisation;
 use App\Models\Agence;
 use App\Models\User;
 use App\Models\Bien;
@@ -12,6 +13,7 @@ use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 
 class SuperAdminController extends Controller
@@ -144,7 +146,7 @@ class SuperAdminController extends Controller
             'request_id' => ['nullable', 'integer', 'exists:account_requests,id'],
         ]);
 
-        DB::transaction(function () use ($data, $request) {
+        $agence = DB::transaction(function () use ($data, $request) {
             $agence = Agence::create([
                 'type' => $data['type'],
                 'nom' => $data['nom_agence'],
@@ -180,7 +182,12 @@ class SuperAdminController extends Controller
                         'processed_by' => $request->user()->id,
                     ]);
             }
+
+            return $agence;
         });
+
+        // Un échec d'envoi ne doit pas annuler un compte déjà créé.
+        rescue(fn () => Mail::to($data['email'])->send(new AccesOrganisation($agence, $data['email'])));
 
         return redirect()->route('admin.index')
             ->with('status', 'Le compte a été créé et peut se connecter immédiatement.');

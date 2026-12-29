@@ -46,8 +46,26 @@
                 <p>Détails de l'organisation et de son activité</p>
             </div>
         </div>
-        <div class="org-body">
-            <dl class="info-list">
+            <div class="org-body">
+                <form method="POST" action="{{ route('admin.organisations.impersonate', $agence->id) }}">
+                    @csrf
+                    <button class="btn btn-light btn-block" type="submit">Se connecter à cet espace</button>
+                </form>
+                <form method="POST" action="{{ route('admin.organisations.password', $agence->id) }}" onsubmit="return confirm('Réinitialiser le mot de passe du gérant ?');">
+                    @csrf
+                    <button class="btn btn-light btn-block" type="submit">Réinitialiser le mot de passe</button>
+                </form>
+                <details>
+                    <summary>Modifier les informations</summary>
+                    <form method="POST" action="{{ route('admin.organisations.update', $agence->id) }}">
+                        @csrf @method('PUT')
+                        <div class="field"><label for="nom">Nom</label><input id="nom" name="nom" value="{{ old('nom', $agence->nom) }}" required></div>
+                        <div class="field"><label for="telephone">Téléphone</label><input id="telephone" name="telephone" value="{{ old('telephone', $agence->telephone) }}" required></div>
+                        <div class="field"><label for="adresse">Adresse</label><input id="adresse" name="adresse" value="{{ old('adresse', $agence->adresse) }}"></div>
+                        <button class="btn btn-primary" type="submit">Enregistrer</button>
+                    </form>
+                </details>
+                <dl class="info-list">
                 <div><dt>Type</dt><dd>{{ $agence->type === 'agence' ? 'Agence immobilière' : 'Propriétaire' }}</dd></div>
                 <div><dt>Téléphone</dt><dd>{{ $agence->telephone }}</dd></div>
                 <div><dt>Adresse</dt><dd>{{ $agence->adresse ?: '—' }}</dd></div>

@@ -16,13 +16,13 @@ class AuthController extends Controller
         }
 
         $user = $request->user();
-        if ($user->role !== 'super_admin' && $user->agence?->estSuspendue()) {
+        if ($user->role !== 'super_admin' && ! $user->agence?->estActive()) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             return back()
-                ->withErrors(['email' => "L'espace de votre organisation est suspendu. Contactez l'administrateur pour le renouveler."])
+                ->withErrors(['email' => "L'espace de votre organisation est suspendu ou expiré. Contactez l'administrateur pour le renouveler."])
                 ->onlyInput('email');
         }
 

@@ -114,6 +114,15 @@
                     L'abonnement de {{ $agence->nom }} a expiré{{ $agence->abonne_jusqu_au ? ' le ' . $agence->abonne_jusqu_au->format('d/m/Y') : '' }}. Contactez le super administrateur pour renouveler votre accès.
                 </div>
             @endif
+            @if(session()->has('impersonateur_id'))
+                <div class="alert alert-info">
+                    <strong>Mode assistance : {{ $agence->nom }}</strong>
+                    <form method="POST" action="{{ route('impersonation.stop') }}">
+                        @csrf
+                        <button class="btn btn-light btn-sm" type="submit">Revenir à la console</button>
+                    </form>
+                </div>
+            @endif
             @yield('content')
         </main>
     </div>

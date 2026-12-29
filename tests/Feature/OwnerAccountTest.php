@@ -23,7 +23,7 @@ class OwnerAccountTest extends TestCase
 
     public function test_owner_only_sees_owned_properties_and_new_property_is_auto_linked(): void
     {
-        $agency = Agence::create([
+        $agency = Agence::create(['abonne_jusqu_au' => today()->addDays(30), 
             'nom' => 'Awa',
             'telephone' => '+221770000000',
             'type' => 'proprietaire',
@@ -87,7 +87,7 @@ class OwnerAccountTest extends TestCase
 
     public function test_owner_can_switch_to_agency_without_moving_existing_data(): void
     {
-        $agency = Agence::create([
+        $agency = Agence::create(['abonne_jusqu_au' => today()->addDays(30), 
             'nom' => 'Awa',
             'telephone' => '+221770000000',
             'type' => 'proprietaire',

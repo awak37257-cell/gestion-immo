@@ -9,6 +9,12 @@
     </div>
 </div>
 
+@if($errors->any())
+    <div class="alert alert-error">
+        @foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach
+    </div>
+@endif
+
 @if(session('status'))
     <div class="alert alert-success">{{ session('status') }}</div>
 @endif
@@ -37,4 +43,28 @@
         <button class="btn btn-primary" type="submit">Mettre à jour</button>
     </form>
 </section>
+
+@unless(session()->has('impersonateur_id'))
+<section class="card settings-card">
+    <form method="POST" action="{{ route('settings.profile') }}">
+        @csrf
+        <h2>Mon profil</h2>
+        <div class="field"><label for="name">Nom</label><input id="name" name="name" value="{{ old('name', $user->name) }}" required></div>
+        <div class="field"><label for="email">Email</label><input id="email" type="email" name="email" value="{{ old('email', $user->email) }}" required></div>
+        <div class="field"><label for="telephone">Téléphone de l'organisation</label><input id="telephone" name="telephone" value="{{ old('telephone', $agence->telephone) }}" required @readonly($user->role !== 'gerant')></div>
+        <button class="btn btn-primary" type="submit">Enregistrer</button>
+    </form>
+</section>
+
+<section class="card settings-card">
+    <form method="POST" action="{{ route('settings.password') }}">
+        @csrf
+        <h2>Mot de passe</h2>
+        <div class="field"><label for="current_password">Mot de passe actuel</label><input id="current_password" type="password" name="current_password" required></div>
+        <div class="field"><label for="password">Nouveau mot de passe</label><input id="password" type="password" name="password" required></div>
+        <div class="field"><label for="password_confirmation">Confirmation</label><input id="password_confirmation" type="password" name="password_confirmation" required></div>
+        <button class="btn btn-primary" type="submit">Changer le mot de passe</button>
+    </form>
+</section>
+@endunless
 @endsection
