@@ -24,6 +24,8 @@
             ['url' => '/biens', 'label' => 'Biens immobiliers', 'icon' => 'building'],
             ['url' => '/contrats', 'label' => 'Contrats', 'icon' => 'contract'],
             ['url' => '/paiements', 'label' => 'Paiements', 'icon' => 'payments'],
+            ['url' => '/impayes', 'label' => 'Impayés', 'icon' => 'alert'],
+            ['url' => '/reversements', 'label' => 'Reversements', 'icon' => 'payout'],
         ]);
     @endphp
 

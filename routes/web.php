@@ -2,9 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\ImpersonationController;
-use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GestionLocativeController;
+use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\SuperAdminController;
 use App\Http\Controllers\AccountRequestController;
 use App\Http\Controllers\AdminOrganisationController;
@@ -72,7 +72,25 @@ Route::middleware(['auth', 'agence.active'])->group(function () {
     Route::post('/parametres/type', [DashboardController::class, 'changeType'])->name('settings.type');
     Route::post('/parametres/profil', [ProfileController::class, 'update'])->name('settings.profile');
     Route::post('/parametres/mot-de-passe', [ProfileController::class, 'password'])->name('settings.password');
-    Route::get('/{module}', [DashboardController::class, 'module'])
+    Route::get('/{module}', [GestionLocativeController::class, 'index'])
         ->whereIn('module', ['proprietaires', 'locataires', 'biens', 'contrats', 'paiements'])
         ->name('module');
+    Route::get('/{module}/creer', [GestionLocativeController::class, 'form'])
+        ->whereIn('module', ['proprietaires', 'locataires', 'contrats', 'paiements'])
+        ->name('location.create');
+    Route::post('/{module}', [GestionLocativeController::class, 'save'])
+        ->whereIn('module', ['proprietaires', 'locataires', 'contrats', 'paiements'])
+        ->name('location.store');
+    Route::get('/{module}/{id}/modifier', [GestionLocativeController::class, 'form'])
+        ->whereIn('module', ['proprietaires', 'locataires', 'contrats', 'paiements'])
+        ->whereNumber('id')
+        ->name('location.edit');
+    Route::put('/{module}/{id}', [GestionLocativeController::class, 'save'])
+        ->whereIn('module', ['proprietaires', 'locataires', 'contrats', 'paiements'])
+        ->whereNumber('id')
+        ->name('location.update');
+    Route::delete('/{module}/{id}', [GestionLocativeController::class, 'destroy'])
+        ->whereIn('module', ['proprietaires', 'locataires', 'contrats', 'paiements'])
+        ->whereNumber('id')
+        ->name('location.destroy');
 });

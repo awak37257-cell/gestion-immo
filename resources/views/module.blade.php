@@ -9,12 +9,14 @@
         'contrats' => "Suivez les baux en cours et leurs échéances.",
         'paiements' => "Consultez les loyers encaissés et leur mode de règlement.",
     ];
-    $modes = [
-        'wave' => 'Wave',
-        'orange_money' => 'Orange Money',
-        'mtn_money' => 'MTN Money',
-        'especes' => 'Espèces',
+    $modes = \App\Models\Paiement::MODES;
+    $addLabels = [
+        'proprietaires' => 'Ajouter un propriétaire',
+        'locataires' => 'Ajouter un locataire',
+        'contrats' => 'Nouveau contrat',
+        'paiements' => 'Encaisser un loyer',
     ];
+    $canCreate = ($gerant ?? false) || $module === 'paiements';
 @endphp
 
 <div class="page-head">
@@ -23,18 +25,31 @@
         <h1>{{ $title }}</h1>
         <p>{{ $descriptions[$module] ?? 'Gérez les informations de votre portefeuille.' }}</p>
     </div>
-    @if($module === 'biens')
-        <div class="page-actions">
+    <div class="page-actions">
+        @if($module === 'biens')
             <a class="btn btn-primary" href="#bien-form">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
                 Ajouter un bien
             </a>
-        </div>
-    @endif
+        @elseif($canCreate && isset($addLabels[$module]))
+            <a class="btn btn-primary" href="/{{ $module }}/creer">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                {{ $addLabels[$module] }}
+            </a>
+        @endif
+    </div>
 </div>
 
 @if(session('status'))
     <div class="alert alert-success">{{ session('status') }}</div>
+@endif
+
+@if($errors->any())
+    <div class="alert alert-error">
+        @foreach($errors->all() as $error)
+            <p>{{ $error }}</p>
+        @endforeach
+    </div>
 @endif
 
 @if($module === 'biens')
@@ -87,6 +102,8 @@
             <p>Commencez par ajouter votre premier élément à cette section.</p>
             @if($module === 'biens')
                 <a class="btn btn-primary" href="#bien-form">Ajouter un bien</a>
+            @elseif($canCreate && isset($addLabels[$module]))
+                <a class="btn btn-primary" href="/{{ $module }}/creer">{{ $addLabels[$module] }}</a>
             @endif
         </div>
     @else
@@ -117,7 +134,7 @@
                     </tbody>
                 @elseif($module === 'proprietaires')
                     <thead>
-                        <tr><th>Propriétaire</th><th>Téléphone</th><th>Commission</th><th>Depuis</th><th>Statut</th></tr>
+                        <tr><th>Propriétaire</th><th>Téléphone</th><th>Commission</th><th>Depuis</th><th>Statut</th>@if($gerant ?? false)<th>Actions</th>@endif</tr>
                     </thead>
                     <tbody>
                         @foreach($rows as $row)
@@ -135,12 +152,23 @@
                                 <td>{{ rtrim(rtrim(number_format($row->taux_commission, 2, ',', ' '), '0'), ',') }} %</td>
                                 <td>{{ $row->created_at->format('d/m/Y') }}</td>
                                 <td><span class="pill pill-green">Actif</span></td>
+                                @if($gerant ?? false)
+                                    <td>
+                                        <div style="display:flex;gap:8px;align-items:center;">
+                                            <a class="btn btn-light btn-sm" href="/proprietaires/{{ $row->id }}/modifier">Modifier</a>
+                                            <form method="POST" action="/proprietaires/{{ $row->id }}" onsubmit="return confirm('Supprimer ce propriétaire ?');">
+                                                @csrf @method('DELETE')
+                                                <button class="btn btn-ghost btn-sm" type="submit">Supprimer</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                @endif
                             </tr>
                         @endforeach
                     </tbody>
                 @elseif($module === 'locataires')
                     <thead>
-                        <tr><th>Locataire</th><th>Téléphone</th><th>Depuis</th><th>Statut</th></tr>
+                        <tr><th>Locataire</th><th>Téléphone</th><th>E-mail</th><th>Depuis</th><th>Statut</th>@if($gerant ?? false)<th>Actions</th>@endif</tr>
                     </thead>
                     <tbody>
                         @foreach($rows as $row)
@@ -155,19 +183,36 @@
                                     </div>
                                 </td>
                                 <td>{{ $row->telephone }}</td>
+                                <td>{{ $row->email ?: '—' }}</td>
                                 <td>{{ $row->created_at->format('d/m/Y') }}</td>
                                 <td><span class="pill pill-green">Actif</span></td>
+                                @if($gerant ?? false)
+                                    <td>
+                                        <div style="display:flex;gap:8px;align-items:center;">
+                                            <a class="btn btn-light btn-sm" href="/locataires/{{ $row->id }}/modifier">Modifier</a>
+                                            <form method="POST" action="/locataires/{{ $row->id }}" onsubmit="return confirm('Supprimer ce locataire ?');">
+                                                @csrf @method('DELETE')
+                                                <button class="btn btn-ghost btn-sm" type="submit">Supprimer</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                @endif
                             </tr>
                         @endforeach
                     </tbody>
                 @elseif($module === 'contrats')
                     <thead>
-                        <tr><th>Bien</th><th>Locataire</th><th>Loyer</th><th>Période</th><th>Statut</th></tr>
+                        <tr><th>Bien</th><th>Locataire</th><th>Loyer</th><th>Période</th><th>Échéance</th><th>Statut</th>@if($gerant ?? false)<th>Actions</th>@endif</tr>
                     </thead>
                     <tbody>
                         @foreach($rows as $row)
                             @php
-                                $isActive = ! $row->date_fin || \Illuminate\Support\Carbon::parse($row->date_fin)->endOfDay()->isFuture();
+                                $statut = $row->statut();
+                                $pillClass = match($statut) {
+                                    'En cours' => 'pill-green',
+                                    'À venir' => 'pill-indigo',
+                                    default => 'pill-slate',
+                                };
                             @endphp
                             <tr>
                                 <td>
@@ -185,23 +230,41 @@
                                     {{ $row->date_debut ? \Illuminate\Support\Carbon::parse($row->date_debut)->format('d/m/Y') : '—' }}
                                     <span class="cell-sub" style="display:inline;margin-left:4px;">→ {{ $row->date_fin ? \Illuminate\Support\Carbon::parse($row->date_fin)->format('d/m/Y') : 'Indéterminée' }}</span>
                                 </td>
-                                <td><span class="pill {{ $isActive ? 'pill-green' : 'pill-slate' }}">{{ $isActive ? 'En cours' : 'Terminé' }}</span></td>
+                                <td>Le {{ $row->jour_echeance }}</td>
+                                <td><span class="pill {{ $pillClass }}">{{ $statut }}</span></td>
+                                @if($gerant ?? false)
+                                    <td>
+                                        <div style="display:flex;gap:8px;align-items:center;">
+                                            <a class="btn btn-light btn-sm" href="/contrats/{{ $row->id }}/modifier">Modifier</a>
+                                            <form method="POST" action="/contrats/{{ $row->id }}" onsubmit="return confirm('Supprimer ce contrat ?');">
+                                                @csrf @method('DELETE')
+                                                <button class="btn btn-ghost btn-sm" type="submit">Supprimer</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                @endif
                             </tr>
                         @endforeach
                     </tbody>
                 @elseif($module === 'paiements')
                     <thead>
-                        <tr><th>Locataire</th><th>Bien</th><th>Montant</th><th>Mode</th><th>Payé le</th><th>Statut</th></tr>
+                        <tr><th>Locataire</th><th>Bien</th><th>Montant</th><th>Mode</th><th>Payé le</th><th>Quittance</th>@if($gerant ?? false)<th>Actions</th>@endif</tr>
                     </thead>
                     <tbody>
                         @foreach($rows as $row)
+                            @php
+                                $telWa = preg_replace('/\D+/', '', (string) ($row->bail->locataire->telephone ?? ''));
+                                $moisTxt = $row->mois ? \Illuminate\Support\Carbon::parse($row->mois)->translatedFormat('F Y') : '';
+                                $msgWa = "Bonjour {$row->bail->locataire->nom}, voici la confirmation de votre paiement de loyer de "
+                                    . number_format($row->montant, 0, ',', ' ') . " FCFA pour {$row->bail->bien->libelle} ({$moisTxt}).";
+                            @endphp
                             <tr>
                                 <td>
                                     <div class="cell-main">
                                         <span class="cell-badge emerald">{{ strtoupper(substr($row->bail->locataire->nom ?? 'P', 0, 1)) }}</span>
                                         <div>
                                             <span class="cell-title">{{ $row->bail->locataire->nom ?? 'Paiement #' . $row->id }}</span>
-                                            <span class="cell-sub">Échéance {{ $row->mois ? \Illuminate\Support\Carbon::parse($row->mois)->translatedFormat('F Y') : '—' }}</span>
+                                            <span class="cell-sub">Échéance {{ $moisTxt ?: '—' }}</span>
                                         </div>
                                     </div>
                                 </td>
@@ -209,7 +272,31 @@
                                 <td><strong>{{ number_format($row->montant, 0, ',', ' ') }} FCFA</strong></td>
                                 <td>{{ $modes[$row->mode] ?? $row->mode }}</td>
                                 <td>{{ $row->paye_le ? \Illuminate\Support\Carbon::parse($row->paye_le)->format('d/m/Y') : '—' }}</td>
-                                <td><span class="pill pill-green">Encaissé</span></td>
+                                <td>
+                                    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                                        <a class="btn btn-light btn-sm" href="{{ route('paiements.quittance', $row->id) }}" target="_blank">PDF</a>
+                                        @if($row->bail?->locataire?->email)
+                                            <form method="POST" action="{{ route('paiements.quittance.email', $row->id) }}">
+                                                @csrf
+                                                <button class="btn btn-light btn-sm" type="submit">E-mail</button>
+                                            </form>
+                                        @endif
+                                        @if($telWa !== '')
+                                            <a class="btn btn-light btn-sm" href="https://wa.me/{{ $telWa }}?text={{ urlencode($msgWa) }}" target="_blank" rel="noopener">WhatsApp</a>
+                                        @endif
+                                    </div>
+                                </td>
+                                @if($gerant ?? false)
+                                    <td>
+                                        <div style="display:flex;gap:8px;align-items:center;">
+                                            <a class="btn btn-light btn-sm" href="/paiements/{{ $row->id }}/modifier">Modifier</a>
+                                            <form method="POST" action="/paiements/{{ $row->id }}" onsubmit="return confirm('Supprimer cet encaissement ?');">
+                                                @csrf @method('DELETE')
+                                                <button class="btn btn-ghost btn-sm" type="submit">Supprimer</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                @endif
                             </tr>
                         @endforeach
                     </tbody>
