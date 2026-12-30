@@ -45,7 +45,10 @@
                             <span>Mot de passe</span>
                             <a href="{{ route('password.request') }}">Mot de passe oublié ?</a>
                         </label>
-                        <input id="password" type="password" name="password" required placeholder="Votre mot de passe">
+                        <div style="position:relative;display:flex;align-items:center;">
+                            <input id="password" type="password" name="password" required placeholder="Votre mot de passe" style="width:100%;padding-right:76px;">
+                            <button type="button" data-toggle-password="password" style="position:absolute;right:10px;background:none;border:0;color:var(--brand);font-size:12px;font-weight:600;cursor:pointer;">Afficher</button>
+                        </div>
                     </div>
                     <label class="remember">
                         <input type="checkbox" name="remember">

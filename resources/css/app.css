@@ -2216,6 +2216,12 @@ ul, ol {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.card:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-md);
 }
 
 .card-head {
@@ -3559,6 +3565,37 @@ ul, ol {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
+  }
+}
+
+html.motion-ready [data-motion-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0) scale(.99);
+  transition: opacity .55s cubic-bezier(.2, .7, .2, 1),
+    transform .55s cubic-bezier(.2, .7, .2, 1);
+  transition-delay: var(--motion-delay, 0ms);
+}
+
+html.motion-ready [data-motion-reveal].motion-visible {
+  opacity: 1;
+  transform: none;
+}
+
+html.motion-ready .chart .bar {
+  transform: scaleY(0);
+  transform-origin: bottom;
+}
+
+html.motion-ready .chart.motion-visible .bar {
+  animation: chart-bar-rise .72s cubic-bezier(.2, .7, .2, 1) var(--bar-delay, 0ms) both;
+}
+
+@keyframes chart-bar-rise {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
   }
 }
 

@@ -38,21 +38,23 @@ class GestionLocativeController extends Controller
     }
 
     public function index(Portefeuille $p, string $module): View
-    {
-        $query = $this->requete($p, $module);
-        if ($module === 'paiements') {
-            $query->latest('paye_le');
-        }
-
-        'ensembles' => $module === 'biens'
-    ? Ensemble::whereIn('proprietaire_id', $p->proprietaires()->select('id'))
-        ->withCount(['biens', 'biens as libres_count' => fn ($q) => $q->libre()])->orderBy('nom')->get()
-    : collect();
-        return view('module', [
-            'module' => $module, 'title' => self::TITRES[$module] ?? 'Biens immobiliers',
-            'rows' => $query->latest('id')->get(), 'gerant' => $p->user->role === 'gerant',
-        ]);
+{
+    $query = $this->requete($p, $module);
+    if ($module === 'paiements') {
+        $query->latest('paye_le');
     }
+
+    $ensembles = $module === 'biens'
+        ? Ensemble::whereIn('proprietaire_id', $p->proprietaires()->select('id'))
+            ->withCount(['biens', 'biens as libres_count' => fn ($q) => $q->libre()])->orderBy('nom')->get()
+        : collect();
+
+    return view('module', [
+        'module' => $module, 'title' => self::TITRES[$module] ?? 'Biens immobiliers',
+        'rows' => $query->latest('id')->get(), 'gerant' => $p->user->role === 'gerant',
+        'ensembles' => $ensembles,
+    ]);
+}
 
     private function autoriser(Portefeuille $p, string $module, ?int $id): void
     {
@@ -67,12 +69,12 @@ class GestionLocativeController extends Controller
         abort_unless($autorise, 403);
         abort_if($p->ownerId && $module === 'proprietaires', 403);
     }
-    private function locataire(Request $request, Portefeuille $p, EcheancierLoyer $calcul, ?Locataire $record): void
+    private function locataire(Request $request, Portefeuille $p, EcheancierLoyer $calcul, ?Locataire $record): Locataire|Proprietaire
 {
     $locataire = $this->contact($request, $p, 'locataires', $record);
 
     if ($record || ! $request->filled('bien_id')) {
-        return;
+        return $record;
     }
 
     abort_unless($p->user->role === 'gerant' || $p->user->aDroit('gerer_contrats'), 403);

@@ -50,6 +50,20 @@
 @endif
 
 @if($module === 'biens')
+ @if($module === 'biens' && $ensembles->isNotEmpty())
+    <section class="card data-card">
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Immeuble / cour</th><th>Portes</th><th>Occupées</th><th>Libres</th></tr></thead>
+                <tbody>
+                    @foreach($ensembles as $e)
+                        <tr><td>{{ $e->nom }}</td><td>{{ $e->biens_count }}</td><td>{{ $e->biens_count - $e->libres_count }}</td><td>{{ $e->libres_count }}</td></tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </section>
+@endif
     <section class="card add-card" id="bien-form">
         <h3>Nouveau bien</h3>
         <form method="POST" action="/biens" class="bien-form">
@@ -108,20 +122,7 @@
             <div class="empty-icon">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
             </div>
-            @if($module === 'biens' && $ensembles->isNotEmpty())
-    <section class="card data-card">
-        <div class="table-wrap">
-            <table class="data-table">
-                <thead><tr><th>Immeuble / cour</th><th>Portes</th><th>Occupées</th><th>Libres</th></tr></thead>
-                <tbody>
-                    @foreach($ensembles as $e)
-                        <tr><td>{{ $e->nom }}</td><td>{{ $e->biens_count }}</td><td>{{ $e->biens_count - $e->libres_count }}</td><td>{{ $e->libres_count }}</td></tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </section>
-@endif
+           
             <h3>Aucun élément pour le moment</h3>
             <p>Commencez par ajouter votre premier élément à cette section.</p>
             @if($module === 'biens')
@@ -204,7 +205,7 @@
                     </tbody>
                 @elseif($module === 'locataires')
                     <thead>
-                        <tr><th>Locataire</th><th>Téléphone</th><th>E-mail</th><th>Depuis</th><th>Statut</th>@if($gerant ?? false)<th>Actions</th>@endif</tr>
+                        <tr><th>Locataire</th><th>Téléphone</th><th>E-mail</th><th>Depuis</th><th>Bien occupé</th>@if($gerant ?? false)<th>Actions</th>@endif</tr>
                     </thead>
                     <tbody>
                         @foreach($rows as $row)
@@ -221,8 +222,7 @@
                                 <td>{{ $row->telephone }}</td>
                                 <td>{{ $row->email ?: '—' }}</td>
                                 <td>{{ $row->created_at->format('d/m/Y') }}</td>
-                                <td><span class="pill pill-green">Actif</span></td>
-                                @if($gerant ?? false)
+<td>{{ $row->baux->filter(fn ($b) => ! $b->date_fin || $b->date_fin >= today()->toDateString())->map(fn ($b) => $b->bien->libelle)->join(', ') ?: 'Aucun' }}</td>                                @if($gerant ?? false)
                                     <td>
                                         <div style="display:flex;gap:8px;align-items:center;">
                                             <a class="btn btn-light btn-sm" href="/locataires/{{ $row->id }}/modifier">Modifier</a>
@@ -238,7 +238,7 @@
                     </tbody>
                 @elseif($module === 'contrats')
                     <thead>
-                        <tr><th>Bien</th><th>Locataire</th><th>Loyer</th><th>Période</th><th>Échéance</th><th>Bien occupé</th>@if($gerant ?? false)<th>Actions</th>@endif</tr>
+                        <tr><th>Bien</th><th>Locataire</th><th>Loyer</th><th>Période</th><th>Statut</th><th>Bien occupé</th>@if($gerant ?? false)<th>Actions</th>@endif</tr>
                     </thead>
                     <tbody>
                         @foreach($rows as $row)

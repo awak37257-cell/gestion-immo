@@ -83,10 +83,10 @@
         @elseif($module === 'contrats')
             <div class="field">
                 <label for="bien_id">Bien immobilier</label>
-                <select id="bien_id" name="bien_id" required>
+                <select id="bien_id" name="bien_id" required @if(!$isEdit) data-autofill-loyer @endif>
                     <option value="">Sélectionner un bien</option>
                     @foreach($biens as $bien)
-                        <option value="{{ $bien->id }}" @selected((string) old('bien_id', $record->bien_id ?? '') === (string) $bien->id)>
+                        <option value="{{ $bien->id }}" data-loyer="{{ $bien->loyer }}" @selected((string) old('bien_id', $record->bien_id ?? '') === (string) $bien->id)>
                             {{ $bien->libelle }} ({{ $bien->quartier }} — {{ number_format($bien->loyer, 0, ',', ' ') }} FCFA)
                         </option>
                     @endforeach
@@ -131,10 +131,10 @@
         @elseif($module === 'paiements')
             <div class="field">
                 <label for="bail_id">Contrat de bail</label>
-                <select id="bail_id" name="bail_id" required>
+                <select id="bail_id" name="bail_id" required @if(!$isEdit) data-autofill-montant @endif>
                     <option value="">Sélectionner un bail</option>
                     @foreach($baux as $bail)
-                        <option value="{{ $bail->id }}" @selected((string) old('bail_id', $record->bail_id ?? request('bail_id')) === (string) $bail->id)>
+                        <option value="{{ $bail->id }}" data-loyer="{{ $bail->loyer }}" @selected((string) old('bail_id', $record->bail_id ?? request('bail_id')) === (string) $bail->id)>
                             {{ $bail->locataire->nom ?? 'Locataire' }} — {{ $bail->bien->libelle ?? 'Bien' }} ({{ number_format($bail->loyer, 0, ',', ' ') }} FCFA)
                         </option>
                     @endforeach
