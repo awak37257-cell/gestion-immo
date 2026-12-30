@@ -50,20 +50,6 @@
 @endif
 
 @if($module === 'biens')
- @if($module === 'biens' && $ensembles->isNotEmpty())
-    <section class="card data-card">
-        <div class="table-wrap">
-            <table class="data-table">
-                <thead><tr><th>Immeuble / cour</th><th>Portes</th><th>Occupées</th><th>Libres</th></tr></thead>
-                <tbody>
-                    @foreach($ensembles as $e)
-                        <tr><td>{{ $e->nom }}</td><td>{{ $e->biens_count }}</td><td>{{ $e->biens_count - $e->libres_count }}</td><td>{{ $e->libres_count }}</td></tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </section>
-@endif
     <section class="card add-card" id="bien-form">
         <h3>Nouveau bien</h3>
         <form method="POST" action="/biens" class="bien-form">
@@ -82,18 +68,15 @@
     <input id="nombre_portes" name="nombre_portes" type="number" min="1" max="100" value="{{ old('nombre_portes') }}">
 </div>
 <div class="field" id="loyers-portes"></div>
-
 <script>
 (() => {
     const nombre = document.getElementById('nombre_portes');
     const zone = document.getElementById('loyers-portes');
     const anciens = @json(old('loyers', []));
-
     const afficher = () => {
         const saisis = {};
         zone.querySelectorAll('input').forEach(i => saisis[i.dataset.porte] = i.value);
         zone.innerHTML = '';
-
         for (let n = 1; n <= Math.min(Number(nombre.value) || 0, 100); n++) {
             const label = document.createElement('label');
             label.textContent = `Loyer porte ${n} (si différent)`;
@@ -107,7 +90,6 @@
             zone.appendChild(label);
         }
     };
-
     nombre.addEventListener('input', afficher);
     afficher();
 })();
@@ -139,21 +121,24 @@
     </section>
 @endif
 
+@if($module === 'biens' && request('ensemble'))
+    <p><a class="btn btn-light" href="/biens">← Tous les biens</a></p>
+@endif
+
 <section class="card data-card">
     <div class="table-tools">
         <label class="table-search">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
             <input type="search" placeholder="Rechercher..." aria-label="Rechercher dans {{ strtolower($title) }}" data-table-search>
         </label>
-        <span class="table-count" data-table-count>{{ $rows->count() }} {{ $rows->count() > 1 ? 'éléments' : 'élément' }}</span>
+        <span class="table-count" data-table-count>{{ $rows->count() + $ensembles->count() }} {{ $rows->count() + $ensembles->count() > 1 ? 'éléments' : 'élément' }}</span>
     </div>
 
-    @if($rows->isEmpty())
+    @if($rows->isEmpty() && $ensembles->isEmpty())
         <div class="empty-state">
             <div class="empty-icon">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
             </div>
-           
             <h3>Aucun élément pour le moment</h3>
             <p>Commencez par ajouter votre premier élément à cette section.</p>
             @if($module === 'biens')
@@ -169,6 +154,20 @@
                         <tr><th>Bien</th><th>Quartier</th><th>Loyer mensuel</th><th>Statut</th><th>Ajouté le</th></tr>
                     </thead>
                     <tbody>
+                        @foreach($ensembles as $e)
+                            <tr>
+                                <td>
+                                    <a class="cell-title" href="/biens?ensemble={{ $e->id }}">{{ $e->nom }}</a>
+                                    <span class="cell-sub">{{ \App\Models\Ensemble::TYPES[$e->type] ?? $e->type }} · {{ $e->biens_count }} portes · {{ $e->proprietaire->nom ?? '—' }}</span>
+                                </td>
+                                <td>{{ $e->quartier }}</td>
+                                <td>
+                                    <strong>{{ number_format($e->biens_min_loyer, 0, ',', ' ') }}@if($e->biens_min_loyer != $e->biens_max_loyer) – {{ number_format($e->biens_max_loyer, 0, ',', ' ') }}@endif FCFA</strong>
+                                </td>
+                                <td><span class="pill {{ $e->libres_count ? 'pill-green' : 'pill-slate' }}">{{ $e->libres_count }} libre(s) sur {{ $e->biens_count }}</span></td>
+                                <td>{{ $e->created_at->format('d/m/Y') }}</td>
+                            </tr>
+                        @endforeach
                         @foreach($rows as $row)
                             <tr>
                                 <td>
@@ -253,7 +252,8 @@
                                 <td>{{ $row->telephone }}</td>
                                 <td>{{ $row->email ?: '—' }}</td>
                                 <td>{{ $row->created_at->format('d/m/Y') }}</td>
-<td>{{ $row->baux->filter(fn ($b) => ! $b->date_fin || $b->date_fin >= today()->toDateString())->map(fn ($b) => $b->bien->libelle)->join(', ') ?: 'Aucun' }}</td>                                @if($gerant ?? false)
+                                <td>{{ $row->baux->filter(fn ($b) => ! $b->date_fin || $b->date_fin >= today()->toDateString())->map(fn ($b) => $b->bien->libelle)->join(', ') ?: 'Aucun' }}</td>
+                                @if($gerant ?? false)
                                     <td>
                                         <div style="display:flex;gap:8px;align-items:center;">
                                             <a class="btn btn-light btn-sm" href="/locataires/{{ $row->id }}/modifier">Modifier</a>
@@ -269,7 +269,7 @@
                     </tbody>
                 @elseif($module === 'contrats')
                     <thead>
-                        <tr><th>Bien</th><th>Locataire</th><th>Loyer</th><th>Période</th><th>Statut</th><th>Bien occupé</th>@if($gerant ?? false)<th>Actions</th>@endif</tr>
+                        <tr><th>Bien</th><th>Locataire</th><th>Loyer</th><th>Période</th><th>Échéance</th><th>Statut</th>@if($gerant ?? false)<th>Actions</th>@endif</tr>
                     </thead>
                     <tbody>
                         @foreach($rows as $row)

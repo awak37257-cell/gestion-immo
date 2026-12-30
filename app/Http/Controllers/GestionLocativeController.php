@@ -44,10 +44,15 @@ class GestionLocativeController extends Controller
         $query->latest('paye_le');
     }
 
-    $ensembles = $module === 'biens'
-        ? Ensemble::whereIn('proprietaire_id', $p->proprietaires()->select('id'))
-            ->withCount(['biens', 'biens as libres_count' => fn ($q) => $q->libre()])->orderBy('nom')->get()
-        : collect();
+    if ($module === 'biens') {
+    $query->where('ensemble_id', request()->integer('ensemble') ?: null)->oldest('id');
+}
+  $ensembles = $module === 'biens' && ! request()->integer('ensemble')
+    ? Ensemble::whereIn('proprietaire_id', $p->proprietaires()->select('id'))
+        ->withCount(['biens', 'biens as libres_count' => fn ($q) => $q->libre()])
+        ->with('proprietaire')->withMin('biens', 'loyer')->withMax('biens', 'loyer')
+        ->orderBy('nom')->get()
+    : collect();
 
     return view('module', [
         'module' => $module, 'title' => self::TITRES[$module] ?? 'Biens immobiliers',
@@ -69,12 +74,12 @@ class GestionLocativeController extends Controller
         abort_unless($autorise, 403);
         abort_if($p->ownerId && $module === 'proprietaires', 403);
     }
-    private function locataire(Request $request, Portefeuille $p, EcheancierLoyer $calcul, ?Locataire $record): Locataire|Proprietaire
+    private function locataire(Request $request, Portefeuille $p, EcheancierLoyer $calcul, ?Locataire $record): void
 {
     $locataire = $this->contact($request, $p, 'locataires', $record);
 
     if ($record || ! $request->filled('bien_id')) {
-        return $record;
+        return;
     }
 
     abort_unless($p->user->role === 'gerant' || $p->user->aDroit('gerer_contrats'), 403);
@@ -113,7 +118,7 @@ class GestionLocativeController extends Controller
         return redirect('/'.$module)->with('status', 'Enregistrement effectué.');
     }
 
-    private function contact(Request $request, Portefeuille $p, string $module, Locataire|Proprietaire|null $record): void
+    private function contact(Request $request, Portefeuille $p, string $module, Locataire|Proprietaire|null $record): Locataire|Proprietaire
     {
         $locataire = $module === 'locataires';
         $data = $request->validate([
@@ -136,6 +141,8 @@ class GestionLocativeController extends Controller
             $record->id,
             ($estNouveau ? 'Création' : 'Modification')." {$type} : {$record->nom}"
         );
+            return $record;
+
     }
 
     private function contrat(Request $request, Portefeuille $p, EcheancierLoyer $calcul, Bail $bail): void
