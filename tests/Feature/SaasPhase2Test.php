@@ -33,6 +33,25 @@ class SaasPhase2Test extends TestCase
         ]);
     }
 
+    public function test_bouton_deconnexion_visible_dans_la_barre_superieure(): void
+    {
+        $gerant = $this->creerGerant();
+
+        $this->actingAs($gerant)
+            ->get('/accueil')
+            ->assertOk()
+            ->assertSee('class="topbar-logout"', false)
+            ->assertSee('Déconnexion');
+    }
+
+    public function test_page_connexion_propose_un_bouton_de_retour_a_l_accueil(): void
+    {
+        $this->get('/connexion')
+            ->assertOk()
+            ->assertSee('class="btn btn-light btn-block auth-home-link" href="/"', false)
+            ->assertSee('Retour à l’accueil');
+    }
+
     public function test_limites_formule_essai_sur_biens_et_utilisateurs(): void
     {
         $gerant = $this->creerGerant();

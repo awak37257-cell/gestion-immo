@@ -123,3 +123,12 @@ document.querySelectorAll('video[data-demo-video]').forEach((video) => {
         video.pause();
     }
 });
+
+/* Preselect the public subscription plan on the account request form */
+document.querySelectorAll('[data-plan]').forEach((link) => {
+    link.addEventListener('click', () => {
+        const plan = link.dataset.plan;
+        const select = document.querySelector('#formule');
+        if (select && plan) select.value = plan;
+    });
+});

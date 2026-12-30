@@ -55,6 +55,15 @@
         </div>
 
         <div class="field">
+            <label for="formule">Formule d'abonnement</label>
+            <select id="formule" name="formule" required>
+                <option value="essai" @selected(old('formule', $accountRequest->formule ?? 'essai') === 'essai')>Essai — 30 jours gratuits</option>
+                <option value="standard" @selected(old('formule', $accountRequest->formule ?? '') === 'standard')>Standard — 15 000 FCFA / mois</option>
+                <option value="pro" @selected(old('formule', $accountRequest->formule ?? '') === 'pro')>Pro — 35 000 FCFA / mois</option>
+            </select>
+        </div>
+
+        <div class="field">
             <label for="nom_agence">Nom de l'agence ou du propriétaire</label>
             <input id="nom_agence" name="nom_agence" value="{{ old('nom_agence', $accountRequest->nom_agence ?? '') }}" required>
         </div>

@@ -9,6 +9,7 @@ class AccountRequest extends Model
 {
     protected $fillable = [
         'type',
+        'formule',
         'nom_agence',
         'name',
         'telephone',

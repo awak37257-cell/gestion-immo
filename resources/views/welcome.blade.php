@@ -21,6 +21,7 @@
                 <div class="site-links">
                     <a href="#produit">Produit</a>
                     <a href="#fonctionnalites">Fonctionnalités</a>
+                    <a href="#tarifs">Tarifs</a>
                     <a href="/demo">Démo vidéo</a>
                     <a href="#demande">Comment accéder</a>
                 </div>
@@ -208,6 +209,57 @@
             </div>
         </section>
 
+        <section class="section pricing" id="tarifs">
+            <div class="container">
+                <div class="section-head pricing-head">
+                    <div>
+                        <span class="kicker">Nos formules</span>
+                        <h2>Une formule adaptée<br>à la taille de votre activité.</h2>
+                    </div>
+                    <p>Commencez simplement, puis évoluez quand votre portefeuille ou votre équipe grandit.</p>
+                </div>
+
+                <div class="pricing-grid">
+                    @foreach($formules as $cle => $info)
+                        @if($cle === 'essai')
+                            @continue
+                        @endif
+                        <article class="pricing-card {{ $cle === 'pro' ? 'featured-plan' : '' }}">
+                            @if($cle === 'pro')
+                                <span class="popular-badge">Recommandée</span>
+                            @endif
+                            <span class="plan-name">{{ $info['nom'] }}</span>
+                            <div class="plan-price">
+                                <strong>{{ number_format($info['prix'], 0, ',', ' ') }}</strong>
+                                <span>FCFA<br><small>/ mois</small></span>
+                            </div>
+                            <p>{{ $info['description'] }}</p>
+                            <ul>
+                                <li><span>✓</span> {{ $info['max_biens'] ? $info['max_biens'].' biens maximum' : 'Biens illimités' }}</li>
+                                <li><span>✓</span> {{ $info['max_utilisateurs'] ? $info['max_utilisateurs'].' utilisateurs' : 'Utilisateurs illimités' }}</li>
+                                <li><span>✓</span> Paiement Wave, Orange Money ou MTN</li>
+                            </ul>
+                            <a href="#demande" class="btn {{ $cle === 'pro' ? 'btn-primary' : 'btn-light' }} btn-block" data-plan="{{ $cle }}">Choisir {{ $info['nom'] }}</a>
+                        </article>
+                    @endforeach
+                    <article class="pricing-card trial-plan">
+                        <span class="plan-name">{{ $formules['essai']['nom'] }}</span>
+                        <div class="plan-price">
+                            <strong>30</strong>
+                            <span>jours<br><small>d'essai gratuit</small></span>
+                        </div>
+                        <p>{{ $formules['essai']['description'] }}</p>
+                        <ul>
+                            <li><span>✓</span> Jusqu'à 5 biens</li>
+                            <li><span>✓</span> Jusqu'à 2 utilisateurs</li>
+                            <li><span>✓</span> Toutes les fonctions essentielles</li>
+                        </ul>
+                        <a href="#demande" class="btn btn-light btn-block" data-plan="essai">Commencer l'essai</a>
+                    </article>
+                </div>
+            </div>
+        </section>
+
         <section class="section access" id="demande">
             <div class="container">
                 <div class="access-panel">
@@ -237,6 +289,14 @@
                         <div class="form-head">
                             <span>Demande d'accès</span>
                             <h3>Parlez-nous de votre activité</h3>
+                        </div>
+                        <div class="field">
+                            <label for="formule">Formule souhaitée</label>
+                            <select id="formule" name="formule" required>
+                                <option value="essai" @selected(old('formule', 'essai') === 'essai')>Essai — 30 jours gratuits</option>
+                                <option value="standard" @selected(old('formule') === 'standard')>Standard — 15 000 FCFA / mois</option>
+                                <option value="pro" @selected(old('formule') === 'pro')>Pro — 35 000 FCFA / mois</option>
+                            </select>
                         </div>
                         <div class="choice-grid">
                             <label class="choice">

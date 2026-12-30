@@ -15,6 +15,7 @@ class AccountRequestTest extends TestCase
     {
         $this->post('/demande-compte', [
             'type' => 'agence',
+            'formule' => 'standard',
             'nom_agence' => 'Horizon Immobilier',
             'name' => 'Awa Konaté',
             'telephone' => '+221770000000',
@@ -38,6 +39,7 @@ class AccountRequestTest extends TestCase
         ]);
         $accountRequest = AccountRequest::create([
             'type' => 'agence',
+            'formule' => 'standard',
             'nom_agence' => 'Horizon Immobilier',
             'name' => 'Awa Konaté',
             'telephone' => '+221770000000',
@@ -52,13 +54,14 @@ class AccountRequestTest extends TestCase
             ->assertSee('Horizon Immobilier');
 
         $this->actingAs($superAdmin)
-            ->get('/admin/comptes/creer?demande=' . $accountRequest->id)
+            ->get('/admin/comptes/creer?demande='.$accountRequest->id)
             ->assertOk()
             ->assertSee('awa@example.com');
 
         $this->actingAs($superAdmin)
             ->post('/admin/comptes', [
                 'type' => 'agence',
+                'formule' => 'standard',
                 'nom_agence' => 'Horizon Immobilier',
                 'name' => 'Awa Konaté',
                 'telephone' => '+221770000000',
@@ -94,6 +97,7 @@ class AccountRequestTest extends TestCase
         ]);
         $accountRequest = AccountRequest::create([
             'type' => 'proprietaire',
+            'formule' => 'essai',
             'nom_agence' => 'Patrimoine Konaté',
             'name' => 'Awa Konaté',
             'telephone' => '+221770000000',
@@ -101,7 +105,7 @@ class AccountRequestTest extends TestCase
         ]);
 
         $this->actingAs($superAdmin)
-            ->post('/admin/demandes/' . $accountRequest->id . '/rejeter')
+            ->post('/admin/demandes/'.$accountRequest->id.'/rejeter')
             ->assertRedirect('/admin');
 
         $this->assertSame('rejected', $accountRequest->fresh()->status);

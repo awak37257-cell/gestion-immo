@@ -70,6 +70,8 @@ class SuperAdminTest extends TestCase
             ->assertOk()
             ->assertSee('Vue générale')
             ->assertSee('Croissance des organisations')
-            ->assertSee('Organisations récentes');
+            ->assertSee('Organisations récentes')
+            ->assertSee('class="topbar-logout"', false)
+            ->assertSee('Déconnexion');
     }
 }

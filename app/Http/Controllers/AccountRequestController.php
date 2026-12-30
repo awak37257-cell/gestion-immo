@@ -12,6 +12,7 @@ class AccountRequestController extends Controller
     {
         $data = $request->validate([
             'type' => ['required', 'in:agence,proprietaire'],
+            'formule' => ['required', 'in:essai,standard,pro'],
             'nom_agence' => ['required', 'string', 'max:150'],
             'name' => ['required', 'string', 'max:150'],
             'telephone' => ['required', 'string', 'max:30'],

@@ -1,7 +1,8 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AbonnementController;
+use App\Http\Controllers\AccountRequestController;
+use App\Http\Controllers\AdminOrganisationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EquipeController;
@@ -13,11 +14,13 @@ use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SuiviLoyersController;
 use App\Http\Controllers\SuperAdminController;
-use App\Http\Controllers\AccountRequestController;
-use App\Http\Controllers\AdminOrganisationController;
+use App\Models\Agence;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
+    return view('welcome', [
+        'formules' => Agence::FORMULES,
+    ]);
 });
 Route::get('/demo', function () {
     return view('demo');

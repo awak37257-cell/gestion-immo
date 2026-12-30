@@ -3,12 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Mail\AccesOrganisation;
+use App\Models\AccountRequest;
 use App\Models\Agence;
-use App\Models\User;
 use App\Models\Bien;
 use App\Models\Locataire;
-use App\Models\AccountRequest;
 use App\Models\PaiementAbonnement;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -138,6 +138,7 @@ class SuperAdminController extends Controller
 
         $data = $request->validate([
             'type' => ['required', 'in:agence,proprietaire'],
+            'formule' => ['nullable', 'in:essai,standard,pro'],
             'nom_agence' => ['required', 'string', 'max:150'],
             'name' => ['required', 'string', 'max:150'],
             'telephone' => ['required', 'string', 'max:30'],
@@ -152,6 +153,7 @@ class SuperAdminController extends Controller
                 'nom' => $data['nom_agence'],
                 'telephone' => $data['telephone'],
                 'statut' => 'actif',
+                'formule' => $data['formule'] ?? 'essai',
                 'abonne_jusqu_au' => now()->addDays(30)->toDateString(),
             ]);
 

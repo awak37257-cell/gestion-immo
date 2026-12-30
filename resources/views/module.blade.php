@@ -27,10 +27,7 @@
     </div>
     <div class="page-actions">
         @if($module === 'biens')
-            <a class="btn btn-primary" href="#bien-form">
-                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-                Ajouter un bien
-            </a>
+            
         @elseif($canCreate && isset($addLabels[$module]))
             <a class="btn btn-primary" href="/{{ $module }}/creer">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -101,7 +98,6 @@
             <h3>Aucun élément pour le moment</h3>
             <p>Commencez par ajouter votre premier élément à cette section.</p>
             @if($module === 'biens')
-                <a class="btn btn-primary" href="#bien-form">Ajouter un bien</a>
             @elseif($canCreate && isset($addLabels[$module]))
                 <a class="btn btn-primary" href="/{{ $module }}/creer">{{ $addLabels[$module] }}</a>
             @endif
