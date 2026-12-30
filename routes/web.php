@@ -86,6 +86,7 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'agence.active'])->group(function () {
     Route::get('/accueil', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/biens', [DashboardController::class, 'storeBien'])->name('biens.store');
+    Route::put('/biens/{id}', [DashboardController::class, 'updateBien'])->whereNumber('id')->name('biens.update');
     Route::get('/parametres', [DashboardController::class, 'settings'])->name('settings');
     Route::post('/parametres/type', [DashboardController::class, 'changeType'])->name('settings.type');
     Route::post('/parametres/profil', [ProfileController::class, 'update'])->name('settings.profile');

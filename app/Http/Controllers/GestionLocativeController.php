@@ -10,6 +10,7 @@ use App\Models\Proprietaire;
 use App\Models\User;
 use App\Services\EcheancierLoyer;
 use App\Services\Portefeuille;
+use App\Models\Ensemble;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,25 +32,34 @@ class GestionLocativeController extends Controller
 
         return match ($module) {
             'proprietaires' => $p->proprietaires(),
-            'locataires' => $p->locataires(),
-            'contrats' => $p->baux()->with(['bien', 'locataire']),
+'locataires' => $p->locataires()->with('baux.bien'),            'contrats' => $p->baux()->with(['bien', 'locataire']),
             'paiements' => $p->paiements()->with(['bail.bien', 'bail.locataire', 'user']),
-            'biens' => $p->biens()->with('proprietaire'),
-        };
+'biens' => $p->biens()->with(['proprietaire', 'baux']),        };
     }
 
     public function index(Portefeuille $p, string $module): View
-    {
-        $query = $this->requete($p, $module);
-        if ($module === 'paiements') {
-            $query->latest('paye_le');
-        }
-
-        return view('module', [
-            'module' => $module, 'title' => self::TITRES[$module] ?? 'Biens immobiliers',
-            'rows' => $query->latest('id')->get(), 'gerant' => $p->user->role === 'gerant',
-        ]);
+{
+    $query = $this->requete($p, $module);
+    if ($module === 'paiements') {
+        $query->latest('paye_le');
     }
+
+    if ($module === 'biens') {
+    $query->where('ensemble_id', request()->integer('ensemble') ?: null)->oldest('id');
+}
+  $ensembles = $module === 'biens' && ! request()->integer('ensemble')
+    ? Ensemble::whereIn('proprietaire_id', $p->proprietaires()->select('id'))
+        ->withCount(['biens', 'biens as libres_count' => fn ($q) => $q->libre()])
+        ->with('proprietaire')->withMin('biens', 'loyer')->withMax('biens', 'loyer')
+        ->orderBy('nom')->get()
+    : collect();
+
+    return view('module', [
+        'module' => $module, 'title' => self::TITRES[$module] ?? 'Biens immobiliers',
+        'rows' => $query->latest('id')->get(), 'gerant' => $p->user->role === 'gerant',
+        'ensembles' => $ensembles,
+    ]);
+}
 
     private function autoriser(Portefeuille $p, string $module, ?int $id): void
     {
@@ -64,6 +74,18 @@ class GestionLocativeController extends Controller
         abort_unless($autorise, 403);
         abort_if($p->ownerId && $module === 'proprietaires', 403);
     }
+    private function locataire(Request $request, Portefeuille $p, EcheancierLoyer $calcul, ?Locataire $record): void
+{
+    $locataire = $this->contact($request, $p, 'locataires', $record);
+
+    if ($record || ! $request->filled('bien_id')) {
+        return;
+    }
+
+    abort_unless($p->user->role === 'gerant' || $p->user->aDroit('gerer_contrats'), 403);
+    $request->merge(['locataire_id' => $locataire->id]);
+    $this->contrat($request, $p, $calcul, new Bail);
+}
 
     public function form(Portefeuille $p, string $module, ?int $id = null): View
     {
@@ -72,6 +94,8 @@ class GestionLocativeController extends Controller
         $options = match ($module) {
             'contrats' => ['biens' => $p->biens()->orderBy('libelle')->get(), 'locataires' => $p->locataires()->orderBy('nom')->get()],
             'paiements' => ['baux' => $p->baux()->with(['bien', 'locataire'])->latest('date_debut')->get()],
+            'locataires' => ['libres' => ! $id && ($p->user->role === 'gerant' || $p->user->aDroit('gerer_contrats'))
+    ? $p->biens()->libre()->orderBy('id')->get() : collect()],
             default => [],
         };
 
@@ -84,8 +108,9 @@ class GestionLocativeController extends Controller
         DB::transaction(function () use ($request, $p, $calcul, $module, $id) {
             $record = $id !== null ? $this->requete($p, $module)->lockForUpdate()->findOrFail($id) : null;
             match ($module) {
-                'proprietaires', 'locataires' => $this->contact($request, $p, $module, $record),
-                'contrats' => $this->contrat($request, $p, $calcul, $record ?? new Bail),
+'proprietaires' => $this->contact($request, $p, $module, $record),
+'locataires' => $this->locataire($request, $p, $calcul, $record),                
+'contrats' => $this->contrat($request, $p, $calcul, $record ?? new Bail),
                 'paiements' => $this->encaisser($request, $p, $calcul, $record ?? new Paiement),
             };
         }, 3);
@@ -93,7 +118,7 @@ class GestionLocativeController extends Controller
         return redirect('/'.$module)->with('status', 'Enregistrement effectué.');
     }
 
-    private function contact(Request $request, Portefeuille $p, string $module, Locataire|Proprietaire|null $record): void
+    private function contact(Request $request, Portefeuille $p, string $module, Locataire|Proprietaire|null $record): Locataire|Proprietaire
     {
         $locataire = $module === 'locataires';
         $data = $request->validate([
@@ -116,6 +141,8 @@ class GestionLocativeController extends Controller
             $record->id,
             ($estNouveau ? 'Création' : 'Modification')." {$type} : {$record->nom}"
         );
+            return $record;
+
     }
 
     private function contrat(Request $request, Portefeuille $p, EcheancierLoyer $calcul, Bail $bail): void

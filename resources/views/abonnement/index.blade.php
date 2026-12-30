@@ -72,7 +72,7 @@
         @endforeach
     </div>
 
-    <form method="POST" action="{{ route('abonnement.payer') }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:end;">
+    <form method="POST" action="{{ route('abonnement.payer') }}" data-subscription-form data-prices='@json(collect($formules)->map->prix)' style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:end;">
         @csrf
         <div class="field">
             <label for="formule">Formule choisie</label>
@@ -99,7 +99,7 @@
             </select>
         </div>
         <div class="field">
-            <button class="btn btn-primary" type="submit">Payer en ligne</button>
+            <button class="btn btn-primary" type="submit" data-subscription-total>Payer en ligne</button>
         </div>
     </form>
 </section>
