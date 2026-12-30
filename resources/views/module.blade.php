@@ -55,6 +55,19 @@
         <form method="POST" action="/biens" class="bien-form">
             @csrf
             <div class="field">
+    <label for="type">Type de bien</label>
+    <select id="type" name="type">
+        <option value="maison">Maison individuelle</option>
+        @foreach(\App\Models\Ensemble::TYPES as $cle => $nom)
+            <option value="{{ $cle }}" @selected(old('type') === $cle)>{{ $nom }}</option>
+        @endforeach
+    </select>
+</div>
+<div class="field">
+    <label for="nombre_portes">Nombre de portes (immeuble ou cour)</label>
+    <input id="nombre_portes" name="nombre_portes" type="number" min="1" max="100" value="{{ old('nombre_portes') }}">
+</div>
+            <div class="field">
                 <label for="libelle">Nom du bien</label>
                 <input id="libelle" name="libelle" required placeholder="Ex. Appartement Cocody" value="{{ old('libelle') }}">
             </div>
@@ -95,6 +108,20 @@
             <div class="empty-icon">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
             </div>
+            @if($module === 'biens' && $ensembles->isNotEmpty())
+    <section class="card data-card">
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Immeuble / cour</th><th>Portes</th><th>Occupées</th><th>Libres</th></tr></thead>
+                <tbody>
+                    @foreach($ensembles as $e)
+                        <tr><td>{{ $e->nom }}</td><td>{{ $e->biens_count }}</td><td>{{ $e->biens_count - $e->libres_count }}</td><td>{{ $e->libres_count }}</td></tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </section>
+@endif
             <h3>Aucun élément pour le moment</h3>
             <p>Commencez par ajouter votre premier élément à cette section.</p>
             @if($module === 'biens')
@@ -123,8 +150,21 @@
                                 </td>
                                 <td>{{ $row->quartier }}</td>
                                 <td><strong>{{ number_format($row->loyer, 0, ',', ' ') }} FCFA</strong></td>
-                                <td><span class="pill pill-green">Actif</span></td>
-                                <td>{{ $row->created_at->format('d/m/Y') }}</td>
+<td>
+    @php $occupe = $row->baux->contains(fn ($b) => ! $b->date_fin || $b->date_fin >= today()->toDateString()); @endphp
+    <span class="pill {{ $occupe ? 'pill-slate' : 'pill-green' }}">{{ $occupe ? 'Occupé' : 'Libre' }}</span>
+    @if(auth()->user()->aDroit('gerer_biens'))
+        <details>
+            <summary>Modifier</summary>
+            <form method="POST" action="/biens/{{ $row->id }}">
+                @csrf @method('PUT')
+                <input name="libelle" value="{{ $row->libelle }}" required aria-label="Nom">
+                <input name="loyer" type="number" min="0" value="{{ $row->loyer }}" required aria-label="Loyer">
+                <button class="btn btn-light btn-sm" type="submit">OK</button>
+            </form>
+        </details>
+    @endif
+</td>                                <td>{{ $row->created_at->format('d/m/Y') }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -198,7 +238,7 @@
                     </tbody>
                 @elseif($module === 'contrats')
                     <thead>
-                        <tr><th>Bien</th><th>Locataire</th><th>Loyer</th><th>Période</th><th>Échéance</th><th>Statut</th>@if($gerant ?? false)<th>Actions</th>@endif</tr>
+                        <tr><th>Bien</th><th>Locataire</th><th>Loyer</th><th>Période</th><th>Échéance</th><th>Bien occupé</th>@if($gerant ?? false)<th>Actions</th>@endif</tr>
                     </thead>
                     <tbody>
                         @foreach($rows as $row)

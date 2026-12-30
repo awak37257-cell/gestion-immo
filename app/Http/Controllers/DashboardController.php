@@ -11,6 +11,9 @@ use App\Models\Proprietaire;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
+use App\Models\Ensemble;
+use App\Services\Portefeuille;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -107,13 +110,19 @@ class DashboardController extends Controller
         abort_unless($user->aDroit('gerer_biens'), 403);
         $agence = $user->agence;
 
-        if (! $agence->peutAjouterBien()) {
-            $max = $agence->formuleInfo()['max_biens'];
+      $structure = $request->validate([
+    'type' => ['nullable', 'in:maison,immeuble,cour'],
+    'nombre_portes' => ['required_if:type,immeuble,cour', 'nullable', 'integer', 'between:1,100'],
+]);
+$type = $structure['type'] ?? 'maison';
+$portes = $type === 'maison' ? 1 : (int) $structure['nombre_portes'];
+$maximum = $agence->formuleInfo()['max_biens'];
 
-            return back()
-                ->withErrors(['limite' => "Limite atteinte : votre formule {$agence->formuleInfo()['nom']} est limitée à {$max} biens. Passez à une formule supérieure."])
-                ->withInput();
-        }
+if ($maximum !== null && $agence->nombreBiens() + $portes > $maximum) {
+    return back()
+        ->withErrors(['limite' => "Limite atteinte : votre formule est limitée à {$maximum} biens (chaque porte compte)."])
+        ->withInput();
+}
         $data = $request->validate([
             'libelle' => ['required', 'string', 'max:150'],
             'quartier' => ['required', 'string', 'max:150'],
@@ -130,12 +139,23 @@ class DashboardController extends Controller
             $ownerId = $owner->id;
         }
 
-        $bien = Bien::create([
-            'proprietaire_id' => $ownerId,
-            'libelle' => $data['libelle'],
-            'quartier' => $data['quartier'],
-            'loyer' => $data['loyer'],
-        ]);
+       $bien = DB::transaction(function () use ($data, $ownerId, $type, $portes) {
+    $commun = ['proprietaire_id' => $ownerId, 'quartier' => $data['quartier'], 'loyer' => $data['loyer']];
+
+    if ($type === 'maison') {
+        return Bien::create($commun + ['libelle' => $data['libelle']]);
+    }
+
+    $ensemble = Ensemble::create(['proprietaire_id' => $ownerId, 'type' => $type,
+        'nom' => $data['libelle'], 'quartier' => $data['quartier']]);
+
+    foreach (range(1, $portes) as $numero) {
+        $porte = Bien::create($commun + ['ensemble_id' => $ensemble->id,
+            'libelle' => "{$ensemble->nom} – Porte {$numero}"]);
+    }
+
+    return $porte;
+});
 
         JournalActivite::enregistrer(
             $agence->id,
@@ -151,6 +171,17 @@ class DashboardController extends Controller
             ->with('status', 'Le bien a été ajouté.');
     }
 
+    public function updateBien(Request $request, Portefeuille $p, int $id): RedirectResponse
+{
+    abort_unless($request->user()->aDroit('gerer_biens'), 403);
+
+    $p->biens()->findOrFail($id)->update($request->validate([
+        'libelle' => ['required', 'string', 'max:150'],
+        'loyer' => ['required', 'integer', 'min:0'],
+    ]));
+
+    return redirect('/biens')->with('status', 'Bien mis à jour.');
+}
     public function settings(Request $request): View
     {
         return view('settings', [

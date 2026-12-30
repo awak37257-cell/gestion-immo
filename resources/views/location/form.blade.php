@@ -65,6 +65,21 @@
                 <input id="email" name="email" type="email" maxlength="255" value="{{ old('email', $record->email ?? '') }}" placeholder="locataire@exemple.com">
             </div>
 
+         @if($libres->isNotEmpty())
+    <div class="field">
+        <label for="bien_id">Logement occupé (facultatif)</label>
+        <select id="bien_id" name="bien_id" onchange="document.getElementById('loyer').value = this.selectedOptions[0].dataset.loyer || ''">
+            <option value="">Aucun pour le moment</option>
+            @foreach($libres as $bien)
+                <option value="{{ $bien->id }}" data-loyer="{{ $bien->loyer }}" @selected((string) old('bien_id') === (string) $bien->id)>{{ $bien->libelle }} ({{ $bien->quartier }})</option>
+            @endforeach
+        </select>
+    </div>
+    <div class="field"><label for="loyer">Loyer mensuel</label><input id="loyer" name="loyer" type="number" min="1" value="{{ old('loyer') }}"></div>
+    <div class="field"><label for="caution">Caution</label><input id="caution" name="caution" type="number" min="0" value="{{ old('caution', 0) }}"></div>
+    <div class="field"><label for="date_debut">Date d’entrée</label><input id="date_debut" name="date_debut" type="date" value="{{ old('date_debut', date('Y-m-d')) }}"></div>
+    <div class="field"><label for="jour_echeance">Jour d’échéance</label><input id="jour_echeance" name="jour_echeance" type="number" min="1" max="31" value="{{ old('jour_echeance', 5) }}"></div>
+@endif
         @elseif($module === 'contrats')
             <div class="field">
                 <label for="bien_id">Bien immobilier</label>
