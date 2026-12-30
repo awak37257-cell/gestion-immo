@@ -111,6 +111,8 @@ class DashboardController extends Controller
         $agence = $user->agence;
 
       $structure = $request->validate([
+        'loyers' => ['nullable', 'array', 'max:100'],
+'loyers.*' => ['nullable', 'integer', 'min:0'],
     'type' => ['nullable', 'in:maison,immeuble,cour'],
     'nombre_portes' => ['required_if:type,immeuble,cour', 'nullable', 'integer', 'between:1,100'],
 ]);
@@ -139,7 +141,7 @@ if ($maximum !== null && $agence->nombreBiens() + $portes > $maximum) {
             $ownerId = $owner->id;
         }
 
-       $bien = DB::transaction(function () use ($data, $ownerId, $type, $portes) {
+       $bien = DB::transaction(function () use ($data, $ownerId, $type, $portes, $structure) {
     $commun = ['proprietaire_id' => $ownerId, 'quartier' => $data['quartier'], 'loyer' => $data['loyer']];
 
     if ($type === 'maison') {
@@ -150,8 +152,10 @@ if ($maximum !== null && $agence->nombreBiens() + $portes > $maximum) {
         'nom' => $data['libelle'], 'quartier' => $data['quartier']]);
 
     foreach (range(1, $portes) as $numero) {
-        $porte = Bien::create($commun + ['ensemble_id' => $ensemble->id,
-            'libelle' => "{$ensemble->nom} – Porte {$numero}"]);
+       $porte = Bien::create(['loyer' => $structure['loyers'][$numero] ?? $data['loyer']] + $commun + [
+    'ensemble_id' => $ensemble->id,
+    'libelle' => "{$ensemble->nom} – Porte {$numero}",
+]);
     }
 
     return $porte;
@@ -175,7 +179,7 @@ if ($maximum !== null && $agence->nombreBiens() + $portes > $maximum) {
 {
     abort_unless($request->user()->aDroit('gerer_biens'), 403);
 
-    $p->biens()->findOrFail($id)->update($request->validate([
+    $p->biens()->findOrfail($id)->update($request->validate([
         'libelle' => ['required', 'string', 'max:150'],
         'loyer' => ['required', 'integer', 'min:0'],
     ]));

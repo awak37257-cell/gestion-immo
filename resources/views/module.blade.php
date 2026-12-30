@@ -81,6 +81,37 @@
     <label for="nombre_portes">Nombre de portes (immeuble ou cour)</label>
     <input id="nombre_portes" name="nombre_portes" type="number" min="1" max="100" value="{{ old('nombre_portes') }}">
 </div>
+<div class="field" id="loyers-portes"></div>
+
+<script>
+(() => {
+    const nombre = document.getElementById('nombre_portes');
+    const zone = document.getElementById('loyers-portes');
+    const anciens = @json(old('loyers', []));
+
+    const afficher = () => {
+        const saisis = {};
+        zone.querySelectorAll('input').forEach(i => saisis[i.dataset.porte] = i.value);
+        zone.innerHTML = '';
+
+        for (let n = 1; n <= Math.min(Number(nombre.value) || 0, 100); n++) {
+            const label = document.createElement('label');
+            label.textContent = `Loyer porte ${n} (si différent)`;
+            const champ = document.createElement('input');
+            champ.type = 'number';
+            champ.min = 0;
+            champ.name = `loyers[${n}]`;
+            champ.dataset.porte = n;
+            champ.value = saisis[n] ?? anciens[n] ?? '';
+            label.appendChild(champ);
+            zone.appendChild(label);
+        }
+    };
+
+    nombre.addEventListener('input', afficher);
+    afficher();
+})();
+</script>
             <div class="field">
                 <label for="libelle">Nom du bien</label>
                 <input id="libelle" name="libelle" required placeholder="Ex. Appartement Cocody" value="{{ old('libelle') }}">
